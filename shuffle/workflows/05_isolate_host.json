@@ -1,0 +1,38 @@
+{
+  "name": "SOC-LAB - Isolate host",
+  "description": "Tag host as isolated and cut its network (simulation).",
+  "triggers": [
+    {"name": "webhook", "app_name": "Webhook",
+     "parameters": [{"name": "path", "value": "isolate"}]}
+  ],
+  "actions": [
+    {
+      "name": "wazuh_active_response",
+      "app_name": "Wazuh",
+      "action": "run_active_response",
+      "parameters": [
+        {"name": "agent_id", "value": "$exec.agent_id"},
+        {"name": "command", "value": "firewall-drop"},
+        {"name": "arguments", "value": "- - 0.0.0.0"}
+      ]
+    },
+    {
+      "name": "mark_case_isolated",
+      "app_name": "TheHive",
+      "action": "update_case",
+      "parameters": [
+        {"name": "case_id", "value": "$exec.case_id"},
+        {"name": "tags", "value": "status:isolated"}
+      ]
+    },
+    {
+      "name": "page_oncall",
+      "app_name": "HTTP",
+      "action": "POST",
+      "parameters": [
+        {"name": "url", "value": "$env.ONCALL_WEBHOOK_URL"},
+        {"name": "body", "value": "{\"text\":\"Host $exec.agent_name ISOLATED. Case: $exec.case_url\"}"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+.env
+.env.local
+*.local.env
+wazuh/config/wazuh_indexer_ssl_certs/*.pem
+wazuh/config/wazuh_indexer_ssl_certs/*.key
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.claude/
+ai-analyst/app/__pycache__/

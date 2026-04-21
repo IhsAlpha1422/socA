@@ -1,0 +1,4 @@
+<!-- SOC Lab — placeholder for custom decoders. Add project-specific ones here. -->
+<decoder name="soc-lab-placeholder">
+  <prematch>^__SOC_LAB_PLACEHOLDER__</prematch>
+</decoder>

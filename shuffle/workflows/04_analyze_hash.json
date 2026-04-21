@@ -1,0 +1,48 @@
+{
+  "name": "SOC-LAB - Analyze file hash",
+  "description": "VirusTotal lookup + attach verdict to TheHive case.",
+  "triggers": [
+    {"name": "webhook", "app_name": "Webhook",
+     "parameters": [{"name": "path", "value": "analyze-hash"}]}
+  ],
+  "actions": [
+    {
+      "name": "vt_hash_report",
+      "app_name": "VirusTotal",
+      "action": "file_report",
+      "parameters": [
+        {"name": "apikey", "value": "$env.VIRUSTOTAL_API_KEY"},
+        {"name": "hash", "value": "$exec.hash"}
+      ]
+    },
+    {
+      "name": "branch_malicious",
+      "app_name": "Shuffle Tools",
+      "action": "conditional",
+      "parameters": [
+        {"name": "condition", "value": "$vt_hash_report.malicious > 5"},
+        {"name": "on_true_next", "value": "raise_severity"}
+      ]
+    },
+    {
+      "name": "raise_severity",
+      "app_name": "TheHive",
+      "action": "update_case",
+      "parameters": [
+        {"name": "case_id", "value": "$exec.case_id"},
+        {"name": "severity", "value": "4"}
+      ]
+    },
+    {
+      "name": "attach_observable",
+      "app_name": "TheHive",
+      "action": "add_observable",
+      "parameters": [
+        {"name": "case_id", "value": "$exec.case_id"},
+        {"name": "type", "value": "hash"},
+        {"name": "data", "value": "$exec.hash"},
+        {"name": "ioc", "value": "true"}
+      ]
+    }
+  ]
+}

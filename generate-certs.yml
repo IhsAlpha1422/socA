@@ -1,0 +1,12 @@
+# Run once before first "docker compose up":
+#   docker compose -f generate-certs.yml run --rm generator
+# Produces TLS certs under ./wazuh/config/wazuh_indexer_ssl_certs/
+name: soc-lab-certgen
+
+services:
+  generator:
+    image: wazuh/wazuh-certs-generator:0.0.2
+    hostname: wazuh-certs-generator
+    volumes:
+      - ./wazuh/config/wazuh_indexer_ssl_certs/:/certificates/
+      - ./config/certs.yml:/config/certs.yml

@@ -1,0 +1,37 @@
+{
+  "name": "SOC-LAB - Block IP",
+  "description": "Add a hostile IP to the firewall drop list.",
+  "triggers": [
+    {"name": "webhook", "app_name": "Webhook",
+     "parameters": [{"name": "path", "value": "block-ip"}]}
+  ],
+  "actions": [
+    {
+      "name": "guard_private_ip",
+      "app_name": "Shuffle Tools",
+      "action": "conditional",
+      "parameters": [
+        {"name": "condition", "value": "$exec.ip startswith 10. OR $exec.ip startswith 192.168. OR $exec.ip startswith 172.16."},
+        {"name": "on_true_stop", "value": "true"}
+      ]
+    },
+    {
+      "name": "firewall_block",
+      "app_name": "SSH",
+      "action": "execute_command",
+      "parameters": [
+        {"name": "host", "value": "$env.FIREWALL_HOST"},
+        {"name": "command", "value": "sudo iptables -I INPUT -s $exec.ip -j DROP"}
+      ]
+    },
+    {
+      "name": "comment_case",
+      "app_name": "TheHive",
+      "action": "add_case_task_log",
+      "parameters": [
+        {"name": "case_id", "value": "$exec.case_id"},
+        {"name": "content", "value": "IP $exec.ip blocked at firewall by SOAR."}
+      ]
+    }
+  ]
+}

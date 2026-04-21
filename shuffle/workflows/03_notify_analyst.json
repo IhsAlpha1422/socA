@@ -1,0 +1,29 @@
+{
+  "name": "SOC-LAB - Notify analyst",
+  "description": "Send a notification to analysts via webhook and email.",
+  "triggers": [
+    {"name": "webhook", "app_name": "Webhook",
+     "parameters": [{"name": "path", "value": "notify"}]}
+  ],
+  "actions": [
+    {
+      "name": "slack_webhook",
+      "app_name": "HTTP",
+      "action": "POST",
+      "parameters": [
+        {"name": "url", "value": "$env.ANALYST_WEBHOOK_URL"},
+        {"name": "body", "value": "{\"text\":\"[$exec.severity] $exec.summary (rule=$exec.rule_id)\"}"}
+      ]
+    },
+    {
+      "name": "email_analyst",
+      "app_name": "Email",
+      "action": "send_email",
+      "parameters": [
+        {"name": "recipients", "value": "$env.ANALYST_EMAIL"},
+        {"name": "subject", "value": "[SOC] $exec.severity alert — rule $exec.rule_id"},
+        {"name": "body", "value": "$exec.summary\n\nCase: $exec.case_url"}
+      ]
+    }
+  ]
+}

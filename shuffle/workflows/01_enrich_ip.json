@@ -1,0 +1,42 @@
+{
+  "name": "SOC-LAB - Enrich IP",
+  "description": "VirusTotal + AbuseIPDB reputation lookup for an IP indicator.",
+  "triggers": [
+    {
+      "name": "webhook",
+      "app_name": "Webhook",
+      "parameters": [{"name": "path", "value": "enrich-ip"}]
+    }
+  ],
+  "actions": [
+    {
+      "name": "abuseipdb_check",
+      "app_name": "AbuseIPDB",
+      "action": "check_ip",
+      "parameters": [
+        {"name": "apikey", "value": "$env.ABUSEIPDB_API_KEY"},
+        {"name": "ip", "value": "$exec.ip"}
+      ]
+    },
+    {
+      "name": "virustotal_lookup",
+      "app_name": "VirusTotal",
+      "action": "ip_report",
+      "parameters": [
+        {"name": "apikey", "value": "$env.VIRUSTOTAL_API_KEY"},
+        {"name": "ip", "value": "$exec.ip"}
+      ]
+    },
+    {
+      "name": "push_to_thehive",
+      "app_name": "TheHive",
+      "action": "add_observable",
+      "parameters": [
+        {"name": "case_id", "value": "$exec.case_id"},
+        {"name": "type", "value": "ip"},
+        {"name": "data", "value": "$exec.ip"},
+        {"name": "tags", "value": "vt:$virustotal_lookup.malicious,abuse:$abuseipdb_check.score"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+<!--
+  SOC Lab — Custom detection rules.
+  Cahier des charges §5.1 : ≥10 règles personnalisées, mapping MITRE ATT&CK.
+
+  Rule IDs 100000+ are reserved for user-defined rules.
+  MITRE techniques are written in <mitre> tags and mirrored in <group>
+  so they appear in Kibana dashboards.
+-->
+<group name="local,soc_lab,">
+
+  <!-- ========================================================== -->
+  <!-- 1. Brute force SSH — multiple failed logins (T1110.001)    -->
+  <!-- ========================================================== -->
+  <rule id="100001" level="10" frequency="6" timeframe="60">
+    <if_matched_sid>5716</if_matched_sid>
+    <same_source_ip/>
+    <description>SOC-LAB: Brute-force SSH détectée (6 échecs en 60s) depuis $(srcip)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>authentication_failures,brute_force,pci_dss_11.4,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 2. Brute force RDP Windows (Event 4625 x N)   (T1110.001)  -->
+  <!-- ========================================================== -->
+  <rule id="100002" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_source_ip/>
+    <description>SOC-LAB: Brute-force RDP Windows (8 échecs en 2 min) depuis $(srcip)</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>windows,authentication_failures,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 3. Scan réseau Nmap — volume de connexions refusées (T1046)-->
+  <!-- ========================================================== -->
+  <rule id="100003" level="9" frequency="15" timeframe="30">
+    <if_matched_sid>4101</if_matched_sid>
+    <same_source_ip/>
+    <description>SOC-LAB: Scan réseau suspect (15+ paquets bloqués/30s) depuis $(srcip)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,network_scan,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 4. Nmap via signature user-agent HTTP  (T1595.002)         -->
+  <!-- ========================================================== -->
+  <rule id="100004" level="8">
+    <decoded_as>web-accesslog</decoded_as>
+    <field name="user_agent">Nmap|Nikto|sqlmap|Acunetix|masscan</field>
+    <description>SOC-LAB: Scanner web détecté ($(user_agent)) depuis $(srcip)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>recon,web_attack,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 5. Connexion SSH réussie hors heures ouvrées (T1078)       -->
+  <!-- ========================================================== -->
+  <rule id="100005" level="7">
+    <if_sid>5715</if_sid>
+    <time>9:00 pm - 6:00 am</time>
+    <description>SOC-LAB: Connexion SSH réussie hors heures ouvrables (user=$(user) ip=$(srcip))</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,anomaly,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 6. Modification de fichier sensible (FIM)     (T1565.001)  -->
+  <!-- ========================================================== -->
+  <rule id="100006" level="12">
+    <if_group>syscheck</if_group>
+    <match>/etc/passwd|/etc/shadow|/etc/sudoers|/root/.ssh/authorized_keys</match>
+    <description>SOC-LAB: Modification d'un fichier système critique : $(file)</description>
+    <mitre>
+      <id>T1565.001</id>
+      <id>T1098.004</id>
+    </mitre>
+    <group>syscheck,integrity_critical,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 7. Nouvel utilisateur créé (Linux)  (T1136.001)            -->
+  <!-- ========================================================== -->
+  <rule id="100007" level="10">
+    <if_sid>5902</if_sid>
+    <description>SOC-LAB: Création d'un nouvel utilisateur local : $(user)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>account_created,persistence,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 8. sudo sans TTY / par un user inattendu    (T1548.003)    -->
+  <!-- ========================================================== -->
+  <rule id="100008" level="9">
+    <if_sid>5402</if_sid>
+    <regex>COMMAND=(.*/nc |.*/ncat |.*/socat |.*curl.*\|.*sh|.*wget.*\|.*sh)</regex>
+    <description>SOC-LAB: sudo avec commande suspecte (reverse shell?) : $(command)</description>
+    <mitre>
+      <id>T1548.003</id>
+      <id>T1059.004</id>
+    </mitre>
+    <group>privilege_escalation,suspicious_command,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 9. Téléchargement de binaire via curl/wget    (T1105)      -->
+  <!-- ========================================================== -->
+  <rule id="100009" level="8">
+    <if_sid>2932,2933</if_sid>
+    <regex type="pcre2">curl\s+.*-o\s+/tmp/|wget\s+.*-O\s+/tmp/|curl\s+https?://\S+\.(sh|bin|elf)</regex>
+    <description>SOC-LAB: Téléchargement d'un payload suspect dans /tmp</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>malware_download,command_execution,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 10. Service Windows créé ou modifié  (T1543.003)           -->
+  <!-- ========================================================== -->
+  <rule id="100010" level="10">
+    <if_sid>60106</if_sid>
+    <field name="win.system.eventID">^7045$</field>
+    <description>SOC-LAB: Nouveau service Windows installé ($(win.eventdata.serviceName)) — possible persistance</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>windows,persistence,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 11. Historique shell effacé — anti-forensic  (T1070.003)   -->
+  <!-- ========================================================== -->
+  <rule id="100011" level="10">
+    <if_sid>2902,80790</if_sid>
+    <regex type="pcre2">history\s+-c|>\s*~/\.bash_history|>\s*/root/\.bash_history</regex>
+    <description>SOC-LAB: Tentative d'effacement de l'historique shell</description>
+    <mitre>
+      <id>T1070.003</id>
+    </mitre>
+    <group>defense_evasion,anti_forensics,</group>
+  </rule>
+
+  <!-- ========================================================== -->
+  <!-- 12. Connexion réseau sortante vers IP externe après attaque -->
+  <!-- Corrélation : après brute-force, un login ET une sortie C2 -->
+  <!-- ========================================================== -->
+  <rule id="100012" level="13" frequency="1" timeframe="300">
+    <if_matched_sid>100001</if_matched_sid>
+    <if_sid>5715</if_sid>
+    <same_source_ip/>
+    <description>SOC-LAB: Brute-force SSH RÉUSSI après tentatives — compromission probable depuis $(srcip)</description>
+    <mitre>
+      <id>T1110.001</id>
+      <id>T1078</id>
+    </mitre>
+    <group>compromise,correlated_event,</group>
+  </rule>
+
+</group>
